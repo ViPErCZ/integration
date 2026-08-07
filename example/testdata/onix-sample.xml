@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ONIXMessage release="3.0" xmlns="http://ns.editeur.org/onix/3.0/reference">
+  <Header>
+    <Sender><SenderName>Nakladatelství Příklad</SenderName></Sender>
+    <SentDateTime>20260610T120000</SentDateTime>
+  </Header>
+  <Product>
+    <RecordReference>cz.priklad.9788025712345</RecordReference>
+    <NotificationType>03</NotificationType>
+    <ProductIdentifier>
+      <ProductIDType>15</ProductIDType>
+      <IDValue>9788025712345</IDValue>
+    </ProductIdentifier>
+    <ProductIdentifier>
+      <ProductIDType>03</ProductIDType>
+      <IDValue>9788025712345</IDValue>
+    </ProductIdentifier>
+    <ProductIdentifier>
+      <ProductIDType>02</ProductIDType>
+      <IDValue>8025712346</IDValue>
+    </ProductIdentifier>
+    <DescriptiveDetail>
+      <ProductComposition>00</ProductComposition>
+      <ProductForm>BB</ProductForm>
+      <TitleDetail>
+        <TitleType>01</TitleType>
+        <TitleElement>
+          <TitleElementLevel>01</TitleElementLevel>
+          <TitleText>Dějiny českého knihtisku</TitleText>
+          <Subtitle>Od počátků do roku 1620</Subtitle>
+        </TitleElement>
+      </TitleDetail>
+      <Contributor>
+        <ContributorRole>A01</ContributorRole>
+        <PersonName>Jan Novák</PersonName>
+      </Contributor>
+      <Contributor>
+        <ContributorRole>B06</ContributorRole>
+        <PersonName>Petra Svobodová</PersonName>
+      </Contributor>
+      <Language>
+        <LanguageRole>01</LanguageRole>
+        <LanguageCode>cze</LanguageCode>
+      </Language>
+      <Subject>
+        <SubjectSchemeIdentifier>93</SubjectSchemeIdentifier>
+        <SubjectCode>DNT</SubjectCode>
+        <SubjectHeadingText>Historie knihtisku</SubjectHeadingText>
+      </Subject>
+      <Measure>
+        <MeasureType>08</MeasureType>
+        <Measurement>540</Measurement>
+        <MeasureUnitCode>gr</MeasureUnitCode>
+      </Measure>
+    </DescriptiveDetail>
+    <CollateralDetail>
+      <TextContent>
+        <TextType>03</TextType>
+        <Text>Obsáhlá monografie mapující počátky knihtisku v českých zemích.</Text>
+      </TextContent>
+      <SupportingResource>
+        <ResourceContentType>01</ResourceContentType>
+        <ResourceMode>03</ResourceMode>
+        <ResourceVersion>
+          <ResourceForm>02</ResourceForm>
+          <ResourceLink>https://obalky.priklad.cz/9788025712345.jpg</ResourceLink>
+        </ResourceVersion>
+      </SupportingResource>
+    </CollateralDetail>
+    <PublishingDetail>
+      <Imprint><ImprintName>Edice Historie</ImprintName></Imprint>
+      <Publisher>
+        <PublishingRole>01</PublishingRole>
+        <PublisherName>Nakladatelství Příklad</PublisherName>
+      </Publisher>
+    </PublishingDetail>
+    <ProductSupply>
+      <SupplyDetail>
+        <Supplier>
+          <SupplierRole>01</SupplierRole>
+          <SupplierName>Distribuce Knihy s.r.o.</SupplierName>
+        </Supplier>
+        <ProductAvailability>21</ProductAvailability>
+        <Stock><OnHand>25</OnHand></Stock>
+        <Price>
+          <PriceType>02</PriceType>
+          <PriceAmount>449.00</PriceAmount>
+          <Tax><TaxRateCode>R</TaxRateCode><TaxRatePercent>12</TaxRatePercent></Tax>
+          <CurrencyCode>CZK</CurrencyCode>
+        </Price>
+        <Price>
+          <PriceType>01</PriceType>
+          <PriceAmount>400.89</PriceAmount>
+          <CurrencyCode>CZK</CurrencyCode>
+        </Price>
+      </SupplyDetail>
+    </ProductSupply>
+  </Product>
+  <Product>
+    <RecordReference>cz.priklad.9788025798765</RecordReference>
+    <NotificationType>04</NotificationType>
+    <ProductIdentifier>
+      <ProductIDType>15</ProductIDType>
+      <IDValue>9788025798765</IDValue>
+    </ProductIdentifier>
+    <DescriptiveDetail>
+      <ProductForm>BC</ProductForm>
+      <TitleDetail>
+        <TitleType>01</TitleType>
+        <TitleElement>
+          <TitleElementLevel>01</TitleElementLevel>
+          <TitleText>Moderní typografie</TitleText>
+        </TitleElement>
+      </TitleDetail>
+      <Language>
+        <LanguageRole>01</LanguageRole>
+        <LanguageCode>cze</LanguageCode>
+      </Language>
+    </DescriptiveDetail>
+    <ProductSupply>
+      <SupplyDetail>
+        <Supplier>
+          <SupplierRole>01</SupplierRole>
+          <SupplierName>Distribuce Knihy s.r.o.</SupplierName>
+        </Supplier>
+        <ProductAvailability>10</ProductAvailability>
+        <OrderTime>14</OrderTime>
+        <Price>
+          <PriceType>02</PriceType>
+          <PriceAmount>299.00</PriceAmount>
+          <CurrencyCode>CZK</CurrencyCode>
+        </Price>
+      </SupplyDetail>
+    </ProductSupply>
+  </Product>
+  <Product>
+    <RecordReference>cz.priklad.9788025700001</RecordReference>
+    <NotificationType>05</NotificationType>
+    <ProductIdentifier>
+      <ProductIDType>15</ProductIDType>
+      <IDValue>9788025700001</IDValue>
+    </ProductIdentifier>
+  </Product>
+  <Product>
+    <NotificationType>03</NotificationType>
+  </Product>
+</ONIXMessage>

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<SHOP>
+  <SHOPITEM>
+    <ITEM_ID>TV-100</ITEM_ID>
+    <PRODUCTNAME>Televize Ultra 55"</PRODUCTNAME>
+    <DESCRIPTION><![CDATA[Špičková <b>4K</b> televize.]]></DESCRIPTION>
+    <URL>https://eshop.example.cz/tv-100</URL>
+    <IMGURL>https://eshop.example.cz/img/tv-100.jpg</IMGURL>
+    <IMGURL_ALTERNATIVE>https://eshop.example.cz/img/tv-100-back.jpg</IMGURL_ALTERNATIVE>
+    <PRICE_VAT>12 990</PRICE_VAT>
+    <VAT>21</VAT>
+    <MANUFACTURER>Samsung</MANUFACTURER>
+    <CATEGORYTEXT>Elektronika | Televize</CATEGORYTEXT>
+    <EAN>8594033190156</EAN>
+    <PRODUCTNO>UE55TU7092</PRODUCTNO>
+    <PARAM>
+      <PARAM_NAME>Úhlopříčka</PARAM_NAME>
+      <VAL>55"</VAL>
+    </PARAM>
+    <PARAM>
+      <PARAM_NAME>Rozlišení</PARAM_NAME>
+      <VAL>4K UHD</VAL>
+    </PARAM>
+    <DELIVERY_DATE>0</DELIVERY_DATE>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>TRIKO-RED-M</ITEM_ID>
+    <ITEMGROUP_ID>TRIKO</ITEMGROUP_ID>
+    <PRODUCTNAME>Tričko bavlněné červené M</PRODUCTNAME>
+    <DESCRIPTION>Bavlněné tričko.</DESCRIPTION>
+    <URL>https://eshop.example.cz/triko</URL>
+    <IMGURL>https://eshop.example.cz/img/triko-red.jpg</IMGURL>
+    <PRICE_VAT>299,90</PRICE_VAT>
+    <VAT>21 %</VAT>
+    <CATEGORYTEXT>Oblečení | Trička</CATEGORYTEXT>
+    <PARAM>
+      <PARAM_NAME>Barva</PARAM_NAME>
+      <VAL>červená</VAL>
+    </PARAM>
+    <PARAM>
+      <PARAM_NAME>Velikost</PARAM_NAME>
+      <VAL>M</VAL>
+    </PARAM>
+    <DELIVERY_DATE>3</DELIVERY_DATE>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>TRIKO-RED-L</ITEM_ID>
+    <ITEMGROUP_ID>TRIKO</ITEMGROUP_ID>
+    <PRODUCTNAME>Tričko bavlněné červené L</PRODUCTNAME>
+    <DESCRIPTION>Bavlněné tričko.</DESCRIPTION>
+    <URL>https://eshop.example.cz/triko</URL>
+    <IMGURL>https://eshop.example.cz/img/triko-red.jpg</IMGURL>
+    <PRICE_VAT>299,90</PRICE_VAT>
+    <VAT>21</VAT>
+    <CATEGORYTEXT>Oblečení | Trička</CATEGORYTEXT>
+    <PARAM>
+      <PARAM_NAME>Barva</PARAM_NAME>
+      <VAL>červená</VAL>
+    </PARAM>
+    <PARAM>
+      <PARAM_NAME>Velikost</PARAM_NAME>
+      <VAL>L</VAL>
+    </PARAM>
+    <DELIVERY_DATE>2026-08-01</DELIVERY_DATE>
+  </SHOPITEM>
+  <SHOPITEM>
+    <PRODUCTNAME>Položka bez ID</PRODUCTNAME>
+    <PRICE_VAT>10</PRICE_VAT>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>BAD-PRICE</ITEM_ID>
+    <PRODUCTNAME>Vadná cena</PRODUCTNAME>
+    <PRICE_VAT>zdarma</PRICE_VAT>
+  </SHOPITEM>
+</SHOP>
