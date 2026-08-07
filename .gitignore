@@ -1,0 +1,13 @@
+# Large sample / fixture data (multi-GB XML feeds, not source)
+/data/
+/integrace/examples/*.xml
+
+# Throwaway benchmark PoC (kept on disk, excluded from the repo)
+/benchmark/
+
+# Run logs
+*.log
+
+# OS / editor cruft
+.DS_Store
+*.swp
