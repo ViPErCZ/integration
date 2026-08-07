@@ -1,20 +1,17 @@
 package example
 
 import (
-	"bufio"
-	"bytes"
 	"context"
 	"fmt"
-	"io"
+	"iter"
 	"runtime"
 	"sync/atomic"
 	"testing"
 	"time"
 
-	"integrace.local"
-	"integrace.local/adapters/onix"
-	"integrace.local/canonical"
-	"integrace.local/pipeline"
+	"github.com/ViPErCZ/integration"
+	"github.com/ViPErCZ/integration/canonical"
+	"github.com/ViPErCZ/integration/pipeline"
 )
 
 // nopStore is a no-op, concurrency-safe Storage that only counts. It retains
@@ -25,7 +22,7 @@ type nopStore struct {
 	products atomic.Int64
 }
 
-func (s *nopStore) BeginRun(context.Context, string, integrace.Mode) error { return nil }
+func (s *nopStore) BeginRun(context.Context, string, integration.Mode) error { return nil }
 func (s *nopStore) UpsertDefinitions(_ context.Context, objs []canonical.Object) error {
 	s.defs.Add(int64(len(objs)))
 	return nil
@@ -46,58 +43,53 @@ func (w *nopWriter) UpsertBatch(_ context.Context, batch []ProductWrite) error {
 func (w *nopWriter) DeleteByCode(context.Context, string, []string) error { return nil }
 func (w *nopWriter) Close(context.Context) error                          { return nil }
 
-// writeONIX streams a synthetic ONIX 3.0 message with n products.
-func writeONIX(w io.Writer, n int) error {
-	bw := bufio.NewWriterSize(w, 1<<20)
-	bw.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n")
-	bw.WriteString(`<ONIXMessage release="3.0" xmlns="http://ns.editeur.org/onix/3.0/reference"><Header><Sender><SenderName>Bench</SenderName></Sender></Header>` + "\n")
-	for i := 0; i < n; i++ {
-		fmt.Fprintf(bw, `<Product><RecordReference>bench-%d</RecordReference><NotificationType>03</NotificationType>`+
-			`<ProductIdentifier><ProductIDType>15</ProductIDType><IDValue>97800000%05d</IDValue></ProductIdentifier>`+
-			`<DescriptiveDetail><ProductForm>BB</ProductForm>`+
-			`<TitleDetail><TitleType>01</TitleType><TitleElement><TitleText>Kniha číslo %d s diakritikou ěščřž</TitleText></TitleElement></TitleDetail>`+
-			`<Contributor><ContributorRole>A01</ContributorRole><PersonName>Autor %d</PersonName></Contributor>`+
-			`<Language><LanguageRole>01</LanguageRole><LanguageCode>cze</LanguageCode></Language>`+
-			`<Subject><SubjectSchemeIdentifier>93</SubjectSchemeIdentifier><SubjectCode>CAT%d</SubjectCode></Subject>`+
-			`</DescriptiveDetail>`+
-			`<PublishingDetail><Publisher><PublisherName>Nakladatel %d</PublisherName></Publisher></PublishingDetail>`+
-			`<ProductSupply><SupplyDetail><Supplier><SupplierName>Distribuce</SupplierName></Supplier>`+
-			`<ProductAvailability>21</ProductAvailability>`+
-			`<Price><PriceType>02</PriceType><PriceAmount>%d.90</PriceAmount><CurrencyCode>CZK</CurrencyCode></Price>`+
-			`</SupplyDetail></ProductSupply></Product>`+"\n",
-			i, i, i, i, i%50, i%20, 100+i%900)
-	}
-	bw.WriteString(`</ONIXMessage>` + "\n")
-	return bw.Flush()
+// genSource streams n synthetic canonical products through the pipeline
+// without touching XML or any concrete adapter, so a benchmark measures the
+// Importer + writer pool in isolation. It builds each record lazily, so its
+// own memory stays flat regardless of n.
+type genSource struct{ n int }
+
+func (g genSource) Describe() integration.Info {
+	return integration.Info{Name: "bench", Entities: []canonical.Kind{canonical.KindProduct}}
 }
 
-func benchSource(b testing.TB, data []byte) integrace.Source {
-	src, err := onix.New(onix.Config{}, onix.WithOpener(func(context.Context) (io.ReadCloser, error) {
-		return io.NopCloser(bytes.NewReader(data)), nil
-	}))
-	if err != nil {
-		b.Fatal(err)
+func (g genSource) Records(ctx context.Context, _ integration.RunInfo) iter.Seq2[canonical.Record, error] {
+	return func(yield func(canonical.Record, error) bool) {
+		for i := 0; i < g.n; i++ {
+			if err := ctx.Err(); err != nil {
+				yield(canonical.Record{}, err)
+				return
+			}
+			code := fmt.Sprintf("bench-%d", i)
+			rec := canonical.Record{Object: &canonical.Product{
+				Code:   code,
+				Source: canonical.Source{System: "bench", Code: code},
+				Name:   canonical.LocalizedString{"cs": fmt.Sprintf("Kniha číslo %d s diakritikou ěščřž", i)},
+				Variants: []canonical.Variant{{
+					Code: code + "-v",
+					EANs: []string{fmt.Sprintf("97800000%05d", i)},
+				}},
+			}}
+			if !yield(rec, nil) {
+				return
+			}
+		}
 	}
-	return src
 }
 
-// BenchmarkImport measures the full chain ONIX parse → map → validate →
-// importer (parallel workers) → no-op store.
+var _ integration.Source = genSource{}
+
+// BenchmarkImport measures the full chain generate → map → validate →
+// importer (parallel workers) → no-op store over synthetic canonical records.
 func BenchmarkImport(b *testing.B) {
 	const items = 5000
-	var buf bytes.Buffer
-	if err := writeONIX(&buf, items); err != nil {
-		b.Fatal(err)
-	}
-	data := buf.Bytes()
-	b.SetBytes(int64(len(data)))
 	b.ReportAllocs()
 	b.ResetTimer()
 
 	for i := 0; i < b.N; i++ {
 		store := &nopStore{}
 		im := New(store, Options{}) // defaults: NumCPU workers, batch 500
-		if _, err := pipeline.Run(context.Background(), benchSource(b, data), im, quiet()); err != nil {
+		if _, err := pipeline.Run(context.Background(), genSource{n: items}, im, quiet()); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -113,15 +105,9 @@ func Test3MProducts(t *testing.T) {
 	}
 	const items = 3_000_000
 
-	pr, pw := io.Pipe()
-	go func() { pw.CloseWithError(writeONIX(pw, items)) }()
-
-	src, err := onix.New(onix.Config{}, onix.WithOpener(func(context.Context) (io.ReadCloser, error) {
-		return pr, nil
-	}))
-	if err != nil {
-		t.Fatal(err)
-	}
+	// A FakeSource would materialise all 3M records up front; genSource yields
+	// them lazily, so the source itself does not dominate memory.
+	src := genSource{n: items}
 	store := &nopStore{}
 	im := New(store, Options{}) // memory-first defaults: no in-memory slug set
 

@@ -1,4 +1,4 @@
-// Package importer is a reference integrace.Consumer that maps the canonical
+// Package importer is a reference integration.Consumer that maps the canonical
 // catalog model onto application entities and persists them with
 // insert/update/delete semantics. It is a skeleton: the SQL is behind the
 // Storage interface, which you implement for your database. The consumer
@@ -12,8 +12,8 @@ package example
 import (
 	"context"
 
-	"integrace.local"
-	"integrace.local/canonical"
+	"github.com/ViPErCZ/integration"
+	"github.com/ViPErCZ/integration/canonical"
 )
 
 // Storage is the seam to your database. Implementations do ONLY SQL: a bulk
@@ -30,7 +30,7 @@ type Storage interface {
 	// BeginRun is called once before any writes. runID identifies this run
 	// (used for run-stamp reconciliation); mode tells you whether absence of
 	// a record means deletion (ModeFull) or no change (ModeDelta).
-	BeginRun(ctx context.Context, runID string, mode integrace.Mode) error
+	BeginRun(ctx context.Context, runID string, mode integration.Mode) error
 
 	// UpsertDefinitions idempotently writes definition entities (categories,
 	// parameter definitions, price lists, warehouses, manufacturers, units).
@@ -62,8 +62,9 @@ type ProductWriter interface {
 	UpsertBatch(ctx context.Context, batch []ProductWrite) error
 
 	// DeleteByCode removes products by their canonical Code (explicit deletes,
-	// e.g. ONIX NotificationType 05). The skeleton flushes pending upserts of
-	// the same code before calling this, preserving per-code ordering.
+	// i.e. records the source reported with canonical.OpDelete). The skeleton
+	// flushes pending upserts of the same code before calling this, preserving
+	// per-code ordering.
 	DeleteByCode(ctx context.Context, system string, codes []string) error
 
 	// Close releases the writer's connection.

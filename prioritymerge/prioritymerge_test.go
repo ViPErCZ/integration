@@ -74,13 +74,13 @@ func TestMergeSQL_LockVeto(t *testing.T) {
 func TestMergeSQL_SourcePriority(t *testing.T) {
 	// A field with no override uses the SOURCE priority — the same table, two
 	// sources, two different priorities in the SQL.
-	nielsen, _ := productTable().MergeSQL(Source{ID: 3, Priority: 30})
-	if !strings.Contains(nielsen, "CASE WHEN s.name IS NOT NULL THEN 30 END") {
-		t.Errorf("Nielsen should stamp priority 30:\n%s", nielsen)
+	strong, _ := productTable().MergeSQL(Source{ID: 3, Priority: 30})
+	if !strings.Contains(strong, "CASE WHEN s.name IS NOT NULL THEN 30 END") {
+		t.Errorf("source priority 30 should be stamped:\n%s", strong)
 	}
-	gardners, _ := productTable().MergeSQL(Source{ID: 5, Priority: 50})
-	if !strings.Contains(gardners, "CASE WHEN s.name IS NOT NULL THEN 50 END") {
-		t.Errorf("Gardners should stamp priority 50:\n%s", gardners)
+	weak, _ := productTable().MergeSQL(Source{ID: 5, Priority: 50})
+	if !strings.Contains(weak, "CASE WHEN s.name IS NOT NULL THEN 50 END") {
+		t.Errorf("source priority 50 should be stamped:\n%s", weak)
 	}
 }
 

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"sync"
 
-	"integrace.local"
-	"integrace.local/canonical"
+	"github.com/ViPErCZ/integration"
+	"github.com/ViPErCZ/integration/canonical"
 )
 
 // MemStore is a concurrency-safe in-memory Storage for tests and the demo
@@ -45,7 +45,7 @@ func NewMemStore() *MemStore {
 	}
 }
 
-func (m *MemStore) BeginRun(_ context.Context, runID string, _ integrace.Mode) error {
+func (m *MemStore) BeginRun(_ context.Context, runID string, _ integration.Mode) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.runID = runID

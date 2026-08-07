@@ -7,11 +7,12 @@ import (
 	"log/slog"
 	"testing"
 
-	"integrace.local"
-	"integrace.local/adapters/onix"
-	"integrace.local/adaptertest"
-	"integrace.local/canonical"
-	"integrace.local/pipeline"
+	"github.com/ViPErCZ/integration"
+	"github.com/ViPErCZ/integration/adaptertest"
+	"github.com/ViPErCZ/integration/canonical"
+	"github.com/ViPErCZ/integration/pipeline"
+
+	"github.com/ViPErCZ/integration/example/adapters/moneys5"
 )
 
 func quiet() pipeline.Option {
@@ -19,57 +20,110 @@ func quiet() pipeline.Option {
 }
 
 // runImport wires src → Importer(store) through the pipeline.
-func runImport(t *testing.T, src integrace.Source, store Storage, opts Options, mode integrace.Mode) (integrace.Summary, error) {
+func runImport(t *testing.T, src integration.Source, store Storage, opts Options, mode integration.Mode) (integration.Summary, error) {
 	t.Helper()
 	im := New(store, opts)
 	return pipeline.Run(context.Background(), src, im,
-		quiet(), pipeline.WithRunInfo(integrace.RunInfo{Mode: mode}))
+		quiet(), pipeline.WithRunInfo(integration.RunInfo{Mode: mode}))
 }
 
-func onixSource(t *testing.T) integrace.Source {
-	t.Helper()
-	src, err := onix.New(onix.Config{Location: "testdata/onix-sample.xml"})
-	if err != nil {
-		t.Fatalf("onix.New: %v", err)
+// deleteRec builds an OpDelete record: a skeleton product carrying identity
+// only, the way a source that reports removals emits them.
+func deleteRec(system, code string) canonical.Record {
+	return canonical.Record{
+		Op:     canonical.OpDelete,
+		Object: &canonical.Product{Code: code, Source: canonical.Source{System: system, Code: code}},
 	}
-	return src
 }
 
-func TestImportONIX(t *testing.T) {
+// TestImportUpsertAndDelete drives the Importer with a scripted FakeSource
+// that mixes upserts with an explicit OpDelete, over a store pre-seeded with
+// a product to delete AND a stale product to reconcile. Money S5 emits no
+// deletes, so the delete-by-code + run-stamp reconciliation paths are covered
+// here with a fake instead of a concrete adapter.
+func TestImportUpsertAndDelete(t *testing.T) {
 	store := NewMemStore()
-	sum, err := runImport(t, onixSource(t), store,
-		Options{Workers: 4, BatchSize: 2, SlugDedupInMemory: true}, integrace.ModeFull)
+	// Pre-seed from a previous run (RunID "prev"): DEL-ME is explicitly
+	// removed by the feed; STALE-1 is simply absent → reconciled away.
+	seedProduct(store, "fake", "DEL-ME", "prev")
+	seedProduct(store, "fake", "STALE-1", "prev")
+
+	src := &adaptertest.FakeSource{
+		Info: integration.Info{Name: "fake", Entities: []canonical.Kind{canonical.KindProduct}},
+		Script: []adaptertest.Yield{
+			{Rec: namedProductRec("fake", "VRT-100", "Vrtačka příklepová 750 W")},
+			{Rec: productRec("fake", "NEW-2")},
+			{Rec: deleteRec("fake", "DEL-ME")},
+		},
+	}
+
+	sum, err := runImport(t, src, store,
+		Options{Workers: 4, BatchSize: 2, SlugDedupInMemory: true}, integration.ModeFull)
 	if err != nil {
 		t.Fatalf("import: %v", err)
 	}
 
-	// product1 (NT03 insert) + product2 (NT04 update) upserted; product3
-	// (NT05) deleted; product4 (no RecordReference) skipped as record error.
 	if store.ProductUpserts != 2 {
 		t.Errorf("product upserts = %d, want 2", store.ProductUpserts)
 	}
 	if store.Deletes != 1 {
-		t.Errorf("deletes = %d, want 1 (NotificationType 05)", store.Deletes)
+		t.Errorf("deletes = %d, want 1 (OpDelete DEL-ME)", store.Deletes)
 	}
-	if sum.Skipped != 1 {
-		t.Errorf("skipped = %d, want 1 (product without RecordReference)", sum.Skipped)
+	if sum.Skipped != 0 {
+		t.Errorf("skipped = %d, want 0", sum.Skipped)
 	}
-	if store.Reconciled != 0 {
-		t.Errorf("reconciled = %d, want 0 (fresh store, all current)", store.Reconciled)
+	// STALE-1 was not in the feed → run-stamp reconciliation deletes it.
+	if store.Reconciled != 1 {
+		t.Errorf("reconciled = %d, want 1 (STALE-1)", store.Reconciled)
+	}
+	if _, ok := store.Products["fake:DEL-ME"]; ok {
+		t.Error("DEL-ME survived an explicit OpDelete")
+	}
+	if _, ok := store.Products["fake:STALE-1"]; ok {
+		t.Error("STALE-1 survived full-run reconciliation")
 	}
 
-	// Definitions arrived and were persisted (dedup is the DB's job; here the
-	// store just records them once per code).
-	if _, ok := store.Definitions["price_list:onix-02"]; !ok {
-		t.Errorf("price list onix-02 not stored; defs = %v", keys(store.Definitions))
+	// The upserted product got a transliterated slug.
+	sp, ok := store.Products["fake:VRT-100"]
+	if !ok {
+		t.Fatal("upserted product VRT-100 missing")
+	}
+	if sp.Slug != "vrtacka-priklepova-750-w" {
+		t.Errorf("slug = %q, want vrtacka-priklepova-750-w", sp.Slug)
+	}
+}
+
+// TestImportMoneyS5 is the one end-to-end test over the real reference adapter:
+// it reads the moneys5 testdata export and asserts a couple of stable fields.
+func TestImportMoneyS5(t *testing.T) {
+	src, err := moneys5.New(moneys5.Config{Location: "adapters/moneys5/testdata/export.xml"})
+	if err != nil {
+		t.Fatalf("moneys5.New: %v", err)
+	}
+	store := NewMemStore()
+	sum, err := runImport(t, src, store,
+		Options{Workers: 4, BatchSize: 2, SlugDedupInMemory: true}, integration.ModeFull)
+	if err != nil {
+		t.Fatalf("import: %v", err)
 	}
 
-	// The inserted book got a transliterated slug.
-	if _, ok := store.Products["onix:cz.priklad.9788025712345"]; !ok {
-		t.Fatal("inserted product missing")
+	// export.xml carries 2 valid products (VRT-100, SADA-DILNA) plus 2 broken
+	// Artikl records (empty Kod, unparsable price) → skipped as record errors.
+	if store.ProductUpserts != 2 {
+		t.Errorf("product upserts = %d, want 2", store.ProductUpserts)
 	}
-	if sp := store.Products["onix:cz.priklad.9788025712345"]; sp.Slug != "dejiny-ceskeho-knihtisku" {
-		t.Errorf("slug = %q, want dejiny-ceskeho-knihtisku", sp.Slug)
+	if sum.Skipped != 2 {
+		t.Errorf("skipped = %d, want 2 (broken Artikl records)", sum.Skipped)
+	}
+	if _, ok := store.Definitions["price_list:MOC"]; !ok {
+		t.Errorf("price list MOC not stored; defs = %v", keys(store.Definitions))
+	}
+	sp, ok := store.Products["moneys5:VRT-100"]
+	if !ok {
+		t.Fatal("product VRT-100 missing")
+	}
+	if sp.Slug != "vrtacka-priklepova-750-w" {
+		t.Errorf("slug = %q, want vrtacka-priklepova-750-w", sp.Slug)
 	}
 }
 
@@ -83,12 +137,12 @@ func TestSlugDedup(t *testing.T) {
 		}}}
 	}
 	src := &adaptertest.FakeSource{
-		Info:   integrace.Info{Name: "fake", Entities: []canonical.Kind{canonical.KindProduct}},
+		Info:   integration.Info{Name: "fake", Entities: []canonical.Kind{canonical.KindProduct}},
 		Script: []adaptertest.Yield{rec("A"), rec("B"), rec("C")},
 	}
 	store := NewMemStore()
 	if _, err := runImport(t, src, store,
-		Options{Workers: 3, BatchSize: 1, SlugDedupInMemory: true}, integrace.ModeFull); err != nil {
+		Options{Workers: 3, BatchSize: 1, SlugDedupInMemory: true}, integration.ModeFull); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	// Same name → base, base-2, base-3 (assigned serially in the dispatcher).
@@ -105,7 +159,7 @@ func TestFullReconciliationDeletesStale(t *testing.T) {
 	seedProduct(store, "fake", "STALE-1", "prev")
 
 	src := fakeProducts("fake", "NEW-1", "NEW-2")
-	if _, err := runImport(t, src, store, Options{Workers: 2}, integrace.ModeFull); err != nil {
+	if _, err := runImport(t, src, store, Options{Workers: 2}, integration.ModeFull); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	if _, ok := store.Products["fake:STALE-1"]; ok {
@@ -124,7 +178,7 @@ func TestDeltaKeepsStale(t *testing.T) {
 	seedProduct(store, "fake", "STALE-1", "prev")
 
 	src := fakeProducts("fake", "NEW-1")
-	if _, err := runImport(t, src, store, Options{Workers: 2}, integrace.ModeDelta); err != nil {
+	if _, err := runImport(t, src, store, Options{Workers: 2}, integration.ModeDelta); err != nil {
 		t.Fatalf("import: %v", err)
 	}
 	if _, ok := store.Products["fake:STALE-1"]; !ok {
@@ -141,13 +195,13 @@ func TestAbortSkipsReconciliation(t *testing.T) {
 
 	fatal := errors.New("source connection lost")
 	src := &adaptertest.FakeSource{
-		Info: integrace.Info{Name: "fake", Entities: []canonical.Kind{canonical.KindProduct}},
+		Info: integration.Info{Name: "fake", Entities: []canonical.Kind{canonical.KindProduct}},
 		Script: []adaptertest.Yield{
 			{Rec: productRec("fake", "NEW-1")},
 			{Err: fatal}, // fatal (non-RecordError) → pipeline aborts
 		},
 	}
-	sum, err := runImport(t, src, store, Options{Workers: 2}, integrace.ModeFull)
+	sum, err := runImport(t, src, store, Options{Workers: 2}, integration.ModeFull)
 	if !errors.Is(err, fatal) {
 		t.Fatalf("want fatal error, got %v", err)
 	}
@@ -165,10 +219,14 @@ func TestAbortSkipsReconciliation(t *testing.T) {
 // --- helpers ---
 
 func productRec(system, code string) canonical.Record {
+	return namedProductRec(system, code, "Produkt "+code)
+}
+
+func namedProductRec(system, code, name string) canonical.Record {
 	return canonical.Record{Object: &canonical.Product{
 		Code:     code,
 		Source:   canonical.Source{System: system, Code: code},
-		Name:     canonical.LocalizedString{"cs": "Produkt " + code},
+		Name:     canonical.LocalizedString{"cs": name},
 		Variants: []canonical.Variant{{Code: code + "-v"}},
 	}}
 }
@@ -179,7 +237,7 @@ func fakeProducts(system string, codes ...string) *adaptertest.FakeSource {
 		script = append(script, adaptertest.Yield{Rec: productRec(system, c)})
 	}
 	return &adaptertest.FakeSource{
-		Info:   integrace.Info{Name: system, Entities: []canonical.Kind{canonical.KindProduct}},
+		Info:   integration.Info{Name: system, Entities: []canonical.Kind{canonical.KindProduct}},
 		Script: script,
 	}
 }

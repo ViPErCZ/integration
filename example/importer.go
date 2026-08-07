@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"integrace.local"
-	"integrace.local/canonical"
+	"github.com/ViPErCZ/integration"
+	"github.com/ViPErCZ/integration/canonical"
 )
 
 // Options tune the import engine. Zero values fall back to sensible defaults.
@@ -52,7 +52,7 @@ func (o *Options) applyDefaults() {
 	}
 }
 
-// Importer is an integrace.Consumer that maps canonical records to your
+// Importer is an integration.Consumer that maps canonical records to your
 // entities and persists them through a Storage, using a parallel batched
 // writer pool. It is single-use per run: one Begin/…/End cycle.
 type Importer struct {
@@ -62,7 +62,7 @@ type Importer struct {
 	// run state
 	runID  string
 	system string
-	mode   integrace.Mode
+	mode   integration.Mode
 
 	lanes []chan laneOp
 	wg    sync.WaitGroup
@@ -80,11 +80,11 @@ func New(storage Storage, opts Options) *Importer {
 	return &Importer{storage: storage, opts: opts}
 }
 
-var _ integrace.Consumer = (*Importer)(nil)
+var _ integration.Consumer = (*Importer)(nil)
 
 // Begin starts the run: stamps a runID, opens the writer pool and starts the
 // worker goroutines.
-func (im *Importer) Begin(ctx context.Context, src integrace.Info, run integrace.RunInfo) error {
+func (im *Importer) Begin(ctx context.Context, src integration.Info, run integration.RunInfo) error {
 	im.runID = src.Name + "-" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	im.system = src.Name
 	im.mode = run.Mode
@@ -152,7 +152,7 @@ func (im *Importer) Consume(ctx context.Context, rec canonical.Record) error {
 // End drains the pool, then performs full-run delete reconciliation — but
 // only when the whole run succeeded (sum.Err == nil and no worker error),
 // so an aborted import never prunes the catalog.
-func (im *Importer) End(ctx context.Context, sum integrace.Summary) error {
+func (im *Importer) End(ctx context.Context, sum integration.Summary) error {
 	flushErr := im.flushDefs(ctx) // trailing definitions (e.g. a defs-only run)
 
 	im.shutdownLanes(len(im.lanes))
@@ -163,7 +163,7 @@ func (im *Importer) End(ctx context.Context, sum integrace.Summary) error {
 	if flushErr != nil {
 		return flushErr
 	}
-	if sum.Err == nil && im.mode == integrace.ModeFull {
+	if sum.Err == nil && im.mode == integration.ModeFull {
 		if _, err := im.storage.DeleteProductsNotSeen(ctx, im.system, im.runID); err != nil {
 			return fmt.Errorf("importer: reconcile deletes: %w", err)
 		}

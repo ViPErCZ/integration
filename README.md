@@ -9,12 +9,12 @@ zdrojů až po prioritní slučování polí z více zdrojů při zápisu do dat
 
 ## Česky
 
-Monorepo se třemi Go moduly, každý použitelný samostatně:
+Jeden Go modul `github.com/ViPErCZ/integration` se třemi částmi:
 
-| Modul | Co dělá |
+| Adresář | Co dělá |
 |---|---|
-| [`integrace/`](integrace/) | **Framework** pro inbound integrace: adaptery (Money S5, Pohoda, XML feedy, ONIX) načtou data, namapují je na kanonický model, framework je zvaliduje a předá konzumentovi. Streaming, O(1) paměť na záznam. |
-| [`example/`](example/) | **Referenční konzument** postavený nad frameworkem: mapuje kanonické záznamy na vlastní entity a ukládá je — paralelně, dávkově, s plochou pamětí i při milionech produktů. Skeleton, kde dodáš jen SQL (`Storage`). |
+| **kořen modulu** (framework) | **Čistě abstraktní framework** pro inbound integrace: kontrakty (`Source`, `Consumer`, `Factory`), kanonický model, validace a streamovací pipeline. **Bez jakýchkoli přibalených adapterů** — adapter i konzument si napíšeš sám. Streaming, O(1) paměť na záznam. |
+| [`example/`](example/) | **Referenční konzument** postavený nad frameworkem (mapuje kanonické záznamy na vlastní entity a ukládá je — paralelně, dávkově, s plochou pamětí i při milionech produktů) **plus jeden ukázkový adapter (Money S5)**, který ukazuje, jak implementovat rozhraní `Source`. Skeleton, kde dodáš jen SQL (`Storage`). |
 | [`prioritymerge/`](prioritymerge/) | **Prioritní slučování polí**: generuje PostgreSQL merge SQL (staging → `INSERT … ON CONFLICT DO UPDATE`), které per pole rozhoduje, který zdroj smí přepsat hodnotu — priorita, tvrdý zámek, provenance a historie. Čistá abstrakce, žádný DB driver. |
 
 ### Tok dat (framework)
@@ -26,9 +26,10 @@ Source (adapter, vlastní transport)
 pipeline.Run:  transformy → validace → Consumer
 ```
 
-Adaptery: `genericxml` (Heureka/Zboží feedy), `moneys5`, `pohoda` (mServer/export),
-`onix` (ONIX 3.0, včetně insert/update/delete). Persistence je věcí konzumenta.
-Podrobnosti a CLI viz [`integrace/README.md`](integrace/README.md).
+Framework sám žádné adaptery nepřibaluje — adapter je implementace
+`integration.Source` ve tvém modulu. Referenční adapter (Money S5) a CLI runner
+najdeš v [`example/`](example/); persistence je věcí konzumenta.
+Podrobnosti v `doc.go` a průvodcích [docs/](docs).
 
 ### prioritymerge — prioritizace a zamykání polí
 
@@ -67,14 +68,13 @@ priorita porazí uloženou. Podrobně viz [`prioritymerge/`](prioritymerge/).
 ### Požadavky a vývoj
 
 - Go **1.26+**.
-- Moduly `integrace` (cesta `integrace.local`) a `example` jsou zatím
-  nepublikované; při lokálním vývoji je propojuje `replace` v `go.mod`, proto
-  musí zůstat sourozenci. `prioritymerge` je bez závislostí a samostatný.
+- **Jeden modul** `github.com/ViPErCZ/integration` — `go get` funguje přímo,
+  žádné `replace` berličky. Import cesty: `github.com/ViPErCZ/integration`,
+  `.../prioritymerge`, `.../example/...`.
 
 ```bash
-cd integrace     && go test ./...   # framework + adaptery
-cd example       && go test ./...   # referenční konzument
-cd prioritymerge && go test ./...   # generátor merge SQL
+go test ./...                 # celý modul (framework + prioritymerge + example)
+go test ./prioritymerge/...   # jen generátor merge SQL
 ```
 
 ### Licence
@@ -85,12 +85,12 @@ MIT — viz [LICENSE](LICENSE).
 
 ## English
 
-A monorepo of three Go modules, each usable on its own:
+A single Go module `github.com/ViPErCZ/integration` in three parts:
 
-| Module | What it does |
+| Directory | What it does |
 |---|---|
-| [`integrace/`](integrace/) | **Framework** for inbound catalog integrations: adapters (Money S5, Pohoda, XML feeds, ONIX) read source data, map it to a canonical model, the framework validates it and hands it to a consumer. Streaming, O(1) memory per record. |
-| [`example/`](example/) | **Reference consumer** built on the framework: maps canonical records onto your own entities and persists them — parallel, batched, with flat memory even at millions of products. A skeleton where you supply only the SQL (`Storage`). |
+| **module root** (framework) | **Purely abstract framework** for inbound catalog integrations: contracts (`Source`, `Consumer`, `Factory`), a canonical model, validation and a streaming pipeline. **No bundled adapters** — you write the adapter and the consumer yourself. Streaming, O(1) memory per record. |
+| [`example/`](example/) | **Reference consumer** built on the framework (maps canonical records onto your own entities and persists them — parallel, batched, with flat memory even at millions of products) **plus one example adapter (Money S5)** showing how to implement the `Source` interface. A skeleton where you supply only the SQL (`Storage`). |
 | [`prioritymerge/`](prioritymerge/) | **Per-field priority merge**: generates PostgreSQL merge SQL (staging → `INSERT … ON CONFLICT DO UPDATE`) that decides, per field, which source may overwrite a value — priority, a hard lock, provenance and history. A pure abstraction, no DB driver. |
 
 ### Data flow (framework)
@@ -102,9 +102,10 @@ Source (adapter, own transport)
 pipeline.Run:  transforms → validation → Consumer
 ```
 
-Adapters: `genericxml` (Heureka/Zboží feeds), `moneys5`, `pohoda` (mServer/export),
-`onix` (ONIX 3.0, incl. insert/update/delete). Persistence is the consumer's job.
-See [`integrace/README.md`](integrace/README.md) for details and the CLI.
+The framework bundles no adapters — an adapter is an implementation of
+`integration.Source` in your own module. The reference adapter (Money S5) and the
+CLI runner live in [`example/`](example/); persistence is the
+consumer's job. See `doc.go` and the guides in [docs/](docs) for details.
 
 ### prioritymerge — prioritizing and locking fields
 
@@ -145,14 +146,13 @@ it" and never clobbers), and the incoming priority beats the stored one. See
 ### Requirements & development
 
 - Go **1.26+**.
-- Modules `integrace` (path `integrace.local`) and `example` are not yet
-  published; during local development a `go.mod` `replace` links them, so they
-  must stay siblings. `prioritymerge` is standalone and dependency-free.
+- **A single module** `github.com/ViPErCZ/integration` — `go get` works
+  directly, no `replace` shims. Import paths: `github.com/ViPErCZ/integration`,
+  `.../prioritymerge`, `.../example/...`.
 
 ```bash
-cd integrace     && go test ./...   # framework + adapters
-cd example       && go test ./...   # reference consumer
-cd prioritymerge && go test ./...   # merge-SQL generator
+go test ./...                 # the whole module (framework + prioritymerge + example)
+go test ./prioritymerge/...   # just the merge-SQL generator
 ```
 
 ### License

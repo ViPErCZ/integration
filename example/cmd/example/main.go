@@ -1,13 +1,14 @@
-// Command example is a runnable demo of the reference Importer: it reads an
-// ONIX file with the onix adapter (from the integrace framework) and persists
-// it into an in-memory MemStore, so you can see upserts, an explicit delete
-// (NotificationType 05), slug generation and the parallel writer pool without
-// a real database.
+// Command example is a runnable demo of the reference Importer: it reads a
+// Money S5 (S5Data) export with the moneys5 adapter (the reference adapter
+// shipped in this module) and persists it into an in-memory MemStore, so you
+// can see definition and product upserts, slug generation and the parallel
+// writer pool without a real database. Money S5 emits no explicit deletes, so
+// the delete/reconcile paths are covered by the package tests instead.
 //
 // Run from the example repository root:
 //
 //	go run ./cmd/example
-//	go run ./cmd/example -f path/to/onix.xml -workers 8
+//	go run ./cmd/example -f path/to/export.xml -workers 8
 package main
 
 import (
@@ -18,20 +19,20 @@ import (
 	"os"
 	"runtime"
 
-	"example"
-	"integrace.local"
-	"integrace.local/adapters/onix"
-	"integrace.local/pipeline"
+	"github.com/ViPErCZ/integration"
+	"github.com/ViPErCZ/integration/example"
+	"github.com/ViPErCZ/integration/example/adapters/moneys5"
+	"github.com/ViPErCZ/integration/pipeline"
 )
 
 func main() {
-	file := flag.String("f", "testdata/onix-sample.xml", "ONIX soubor")
+	file := flag.String("f", "adapters/moneys5/testdata/export.xml", "Money S5 (S5Data) export")
 	workers := flag.Int("workers", runtime.NumCPU(), "počet paralelních writerů")
 	flag.Parse()
 
-	src, err := onix.New(onix.Config{Location: *file})
+	src, err := moneys5.New(moneys5.Config{Location: *file})
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "onix:", err)
+		fmt.Fprintln(os.Stderr, "moneys5:", err)
 		os.Exit(1)
 	}
 
@@ -45,7 +46,7 @@ func main() {
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn}))
 	sum, err := pipeline.Run(context.Background(), src, im,
 		pipeline.WithLogger(logger),
-		pipeline.WithRunInfo(integrace.RunInfo{Mode: integrace.ModeFull}),
+		pipeline.WithRunInfo(integration.RunInfo{Mode: integration.ModeFull}),
 	)
 
 	fmt.Printf("processed=%d skipped=%d aborted=%v\n", sum.Processed, sum.Skipped, sum.Aborted)
