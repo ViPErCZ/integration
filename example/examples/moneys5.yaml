@@ -1,0 +1,25 @@
+# Ukázková konfigurace: import Money S5 (S5Data) exportu.
+# Spuštění (z kořene modulu example):
+#   go run ./cmd/integrace run -c examples/moneys5.yaml -o -
+source:
+  adapter: moneys5
+  config:
+    location: adapters/moneys5/testdata/export.xml   # soubor nebo http(s) URL
+    # username: ""                # HTTP basic auth pro URL lokace
+    # password: ""
+    # language: cs                # výchozí
+    # currency: CZK               # výchozí, když cenový řádek měnu neuvádí
+    # system_name: moneys5        # canonical.Source.System
+
+pipeline:
+  error_policy:
+    type: collect        # collect | fail_fast
+    max_errors: 100
+  log_level: info
+  reference_check: false
+
+output:
+  path: "-"              # "-" = stdout
+
+errors:
+  path: ""               # např. errors.jsonl pro strojový report
