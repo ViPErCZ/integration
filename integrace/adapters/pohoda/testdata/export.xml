@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="Windows-1250"?>
+<rsp:responsePack version="2.0" id="integrace-stock" state="ok"
+ xmlns:rsp="http://www.stormware.cz/schema/version_2/response.xsd"
+ xmlns:lStk="http://www.stormware.cz/schema/version_2/list_stock.xsd"
+ xmlns:stk="http://www.stormware.cz/schema/version_2/stock.xsd"
+ xmlns:typ="http://www.stormware.cz/schema/version_2/type.xsd">
+ <rsp:responsePackItem version="2.0" id="i1" state="ok">
+  <lStk:listStock version="2.0" stockVersion="2.0" state="ok">
+   <lStk:stock version="2.0">
+    <stk:stockHeader>
+     <stk:id>101</stk:id>
+     <stk:stockType>goods</stk:stockType>
+     <stk:code>VRT-100</stk:code>
+     <stk:EAN>8594033190156</stk:EAN>
+     <stk:PLU>100</stk:PLU>
+     <stk:name>Vrtačka příklepová</stk:name>
+     <stk:nameComplement>750 W</stk:nameComplement>
+     <stk:unit>ks</stk:unit>
+     <stk:storage><typ:ids>HLAVNÍ</typ:ids></stk:storage>
+     <stk:sellingRateVAT>high</stk:sellingRateVAT>
+     <stk:purchasingPrice>1100</stk:purchasingPrice>
+     <stk:sellingPrice>1990</stk:sellingPrice>
+     <stk:count>12</stk:count>
+     <stk:reservation>2</stk:reservation>
+     <stk:countIssuedOrders>24</stk:countIssuedOrders>
+     <stk:limitMin>5</stk:limitMin>
+     <stk:mass>2.4</stk:mass>
+     <stk:producer>Bosch</stk:producer>
+     <stk:description>Výkonná příklepová vrtačka.</stk:description>
+     <stk:pictures>
+      <stk:picture default="true"><stk:filepath>vrt100.jpg</stk:filepath></stk:picture>
+      <stk:picture><stk:filepath>vrt100-detail.jpg</stk:filepath></stk:picture>
+     </stk:pictures>
+     <stk:categories><stk:idCategory>2</stk:idCategory></stk:categories>
+     <stk:intParameters>
+      <stk:intParameter>
+       <stk:intParameterID>1</stk:intParameterID>
+       <stk:intParameterName>Příkon</stk:intParameterName>
+       <stk:intParameterType>number</stk:intParameterType>
+       <stk:intParameterValues><stk:intParameterValue><stk:parameterValue>750</stk:parameterValue></stk:intParameterValue></stk:intParameterValues>
+      </stk:intParameter>
+     </stk:intParameters>
+     <stk:stockPriceItem>
+      <stk:stockPrice><typ:ids>VO</typ:ids><typ:price>1450.50</typ:price></stk:stockPrice>
+     </stk:stockPriceItem>
+    </stk:stockHeader>
+   </lStk:stock>
+   <lStk:stock version="2.0">
+    <stk:stockHeader>
+     <stk:id>102</stk:id>
+     <stk:stockType>goods</stk:stockType>
+     <stk:code>VRT-100</stk:code>
+     <stk:name>Vrtačka příklepová</stk:name>
+     <stk:storage><typ:ids>PRODEJNA</typ:ids></stk:storage>
+     <stk:count>0</stk:count>
+    </stk:stockHeader>
+   </lStk:stock>
+   <lStk:stock version="2.0">
+    <stk:stockHeader>
+     <stk:id>103</stk:id>
+     <stk:stockType>komplet</stk:stockType>
+     <stk:code>SADA-DILNA</stk:code>
+     <stk:name>Sada do dílny</stk:name>
+     <stk:unit>ks</stk:unit>
+     <stk:sellingRateVAT>high</stk:sellingRateVAT>
+     <stk:sellingPrice>2490</stk:sellingPrice>
+    </stk:stockHeader>
+    <stk:stockDetail>
+     <stk:stockItem><stk:code>VRT-100</stk:code><stk:count>1</stk:count></stk:stockItem>
+     <stk:stockItem><stk:code>VRTAKY-SET</stk:code><stk:count>2</stk:count></stk:stockItem>
+    </stk:stockDetail>
+   </lStk:stock>
+   <lStk:stock version="2.0">
+    <stk:stockHeader>
+     <stk:id>104</stk:id>
+     <stk:name>Karta bez kódu</stk:name>
+    </stk:stockHeader>
+   </lStk:stock>
+  </lStk:listStock>
+ </rsp:responsePackItem>
+
+ <rsp:responsePackItem version="2.0" id="i2" state="ok">
+  <lCat:listCategory version="2.0" state="ok" xmlns:lCat="http://www.stormware.cz/schema/version_2/list.xsd" xmlns:ctg="http://www.stormware.cz/schema/version_2/category.xsd">
+   <lCat:categoryDetail>
+    <ctg:category>
+     <ctg:id>1</ctg:id>
+     <ctg:name>Nářadí</ctg:name>
+     <ctg:subCategories>
+      <ctg:category><ctg:id>2</ctg:id><ctg:name>Vrtačky</ctg:name></ctg:category>
+     </ctg:subCategories>
+    </ctg:category>
+   </lCat:categoryDetail>
+  </lCat:listCategory>
+ </rsp:responsePackItem>
+</rsp:responsePack>

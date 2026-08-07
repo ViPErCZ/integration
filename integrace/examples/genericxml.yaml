@@ -1,0 +1,26 @@
+# Ukázková konfigurace: import Heureka-style XML feedu.
+# Spuštění:  integrace run -c examples/genericxml.yaml -o -
+source:
+  adapter: genericxml
+  config:
+    location: adapters/genericxml/testdata/heureka.xml   # soubor nebo http(s) URL
+    # item_element: SHOPITEM        # výchozí
+    # language: cs
+    # currency: CZK
+    # price_includes_vat: true
+    # fields:                       # přemapování názvů elementů
+    #   code: ITEM_ID
+    #   name: PRODUCTNAME
+
+pipeline:
+  error_policy:
+    type: collect        # collect | fail_fast
+    max_errors: 100
+  log_level: info
+  reference_check: false
+
+output:
+  path: "-"              # "-" = stdout
+
+errors:
+  path: ""               # např. errors.jsonl pro strojový report
